@@ -39,6 +39,19 @@ Detailed implementation guidelines, security specifications, and algorithm metri
 3. Restart Windows Explorer (`explorer.exe`) when prompted (or log out and back in) so Windows Shell loads the newly registered extension.
 4. Launch **CBX Shell Control Center** (`cbx-manager.exe`) from the Start Menu or install directory to customize file associations, border styles, video decode mode, and cache settings.
 
+<a name="upgrading-from-t800g-cbxshell"></a>
+### Upgrading from T800G/CBXShell
+You don't have to uninstall the original CBXShell first, but doing so is recommended for a clean setup.
+
+cbxshell-rs installs per user (no administrator rights) and registers its handler under `HKEY_CURRENT_USER`. The original CBXShell is usually registered machine-wide, and for the same extension Windows uses the per-user registration, so cbxshell-rs takes over `.cbz` / `.cbr` / etc. as soon as it is installed. The installer backs up the previous handler entries and removes per-user leftovers that point to the old CBXShell. It cannot remove the old machine-wide registration, which needs administrator rights.
+
+1. **Uninstall the old CBXShell.** If it is listed in *Settings › Apps › Installed apps*, uninstall it there. If it was registered by hand, run `regsvr32 /u "<path>\CBXShell.dll"` from an elevated command prompt, then delete its folder (sign out first if the DLL is in use).
+2. **Restart Explorer** (or sign out and back in) so the old DLL is no longer loaded.
+3. **Install cbxshell-rs** with `CBXShell-Setup.exe` from the [latest release](https://github.com/ppundsh/cbxshell-rs/releases/latest).
+4. **Optional: rebuild old thumbnails.** Thumbnails cached by the old version stay until Windows refreshes them. To rebuild them now, use **Advanced › Clear Cache** in the Control Center (or *Disk Cleanup › Thumbnails*). You can also drop a folder on the same page to pre-generate its thumbnails.
+
+If some extensions still show old (or no) thumbnails, click **Advanced › Repair Associations** in the Control Center.
+
 ### Control Center Settings Pages
 | Archives | E-Books |
 | :---: | :---: |
@@ -119,6 +132,19 @@ Windows 檔案總管多媒體與圖檔封裝縮圖擴充套件，採用 Rust 語
 2. 執行 `CBXShell-Setup.exe`，安裝程式會自動部署 `cbxshell.dll`、`cbx-manager.exe` 與 `cbx-cli.exe`，完成 COM 縮圖與屬性提示套件註冊，並套用預設副檔名關聯。
 3. 依畫面提示重啟 Windows 檔案總管（`explorer.exe`）或重新登入，以載入新註冊的 Shell 擴充套件。
 4. 可隨時從開始功能表或安裝目錄開啟 **CBX Shell 控制中心**（`cbx-manager.exe`），調整關聯副檔名、縮圖外框樣式、影片解碼模式與快取管理。
+
+<a name="從-t800gcbxshell-升級"></a>
+### 從 T800G/CBXShell 升級
+不一定要先移除原版 CBXShell，但建議移除，環境比較乾淨。
+
+cbxshell-rs 以目前使用者身分安裝（不需管理員權限），縮圖處理程式登記在 `HKEY_CURRENT_USER`。原版 CBXShell 通常登記在全機範圍；同一個副檔名兩邊都有登記時，Windows 以使用者的設定為準，所以安裝後 `.cbz`、`.cbr` 等縮圖就會改由 cbxshell-rs 處理。安裝程式會先備份原本的處理程式設定，並清除使用者範圍內指向舊版 CBXShell 的殘留項目；全機範圍的舊登記需要管理員權限，安裝程式無法清除。
+
+1. **移除舊版 CBXShell。** 若「設定 › 應用程式 › 已安裝的應用程式」裡有它，直接從那裡解除安裝；若當初是手動註冊，請以系統管理員身分開啟命令提示字元執行 `regsvr32 /u "<路徑>\CBXShell.dll"`，再刪除它的資料夾（DLL 被占用時先登出）。
+2. **重啟檔案總管**（或登出再登入），讓舊 DLL 不再載入。
+3. **安裝 cbxshell-rs**：從[最新版本](https://github.com/ppundsh/cbxshell-rs/releases/latest)下載並執行 `CBXShell-Setup.exe`。
+4. **（選用）重建舊縮圖。** 舊版產生的縮圖會留在快取裡，直到 Windows 重新整理。想立即重建，可在控制中心按「進階 › 清理縮圖快取」（或用「磁碟清理 › 縮圖」）；同一頁也能拖入資料夾預先產生縮圖。
+
+若仍有副檔名顯示舊縮圖或沒有縮圖，請在控制中心按「進階 › 修復所有副檔名關聯」。
 
 ### 控制中心設定頁面
 | 壓縮檔 | 電子書 |
