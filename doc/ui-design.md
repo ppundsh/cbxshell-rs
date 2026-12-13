@@ -162,6 +162,9 @@ This document records the visual and interaction rules actually used by the CBX 
 
 Height 28–30, radius 2.5, centered 10 pt text. In segmented choices (e.g. border style), the selected segment uses primary colors and the others use `sel_unselected_*`.
 
+- **Actions that need administrator rights** (Save, Apply and other buttons that trigger UAC): a standard (neutral) button with a 16 × 16 **UAC shield** left of the text, 8 apart, centered as a group. The shield has a flat top, straight sides and a curved point at the bottom, split into four quadrants: top-left and bottom-right blue `#2F6BD8`, top-right and bottom-left yellow `#F2C230`. **Do not** add "(administrator)" to the text, and do not use the accent.
+- "Save" and "Done" in dialogs and edit cards are **not** primary (accent) buttons; they look like "Cancel".
+
 ### 8.2 Checkbox
 
 - Size 16 (lists) / 18 (security-rule rows). Unchecked: 1.15 px border; checked: no border, accent fill.
@@ -194,6 +197,12 @@ Win11 TextBox style; colours are derived from the card colour (mixed with white 
 
 - Radius 4; the bottom stroke is inset 3 on both sides to follow the corners. Focusing does **not** select or tint the whole text: a click places a 1 px caret under the pointer and dragging selects text; only **the selected characters** get the accent fill and contrast text. `Shift+←/→`, `Home` / `End` adjust the selection, `Ctrl+A` selects all, and `Backspace` / `Delete`, typing and pasting replace the selection.
 - **Clear button**: only while editing a non-empty box, inside its right edge (24 wide, inset 3), Segoe Fluent Icons `U+E894`. Subtle fill on hover, lighter fill and dimmer glyph while pressed; acts **on release** — restores the field's default value when it has one, otherwise empties it.
+- **Single choice**: up to 4 options as segmented buttons; more (e.g. severity "All / Info / Notice / Warning / Error / Critical") as a drop-down (§9 flyout; the trigger shows the current value).
+- **Conditional settings**: settings that only apply under a condition (e.g. a time window and days) live in a sub-card with a switch; switched on it expands to show them, off it is just the title and the switch.
+- **Related text conditions** are stacked in one column (one per row, same width), not side by side.
+- **Value colours**: where a list shows a setting's current value, off or not the recommended setting (off, plain, old TLS allowed, v1/v2c) is shown in yellow (`caution_text`), the recommended one in normal text. No "Needs settings" tag next to items; only informative tags such as "Always on", "Recommended", "Side effect".
+- **No explanation when off**: a card with a switch shows nothing under its title while off (no "Off: …" sentence; the switch says it); when on, it shows a summary of the settings.
+- **Say what empty means, on the label**: a filter left empty or with nothing chosen means "all" or "none excluded", and the label says so, e.g. "Any of these words (comma separated; empty = all)", "Sources (none = all)", "Not if it contains (empty = none)". Summaries in lists say it too ("all sources", "any text") instead of leaving it out.
 - Numeric fields accept digits only; `Ctrl+A`, `Ctrl+V`, `Enter` (apply) and `Esc` (cancel) are supported.
 
 ### 8.6 Scrollbar
@@ -215,15 +224,28 @@ Track `scrollbar_track` with `divider` outline; thumb `scrollbar_thumb`, `text_d
 ### 9.1 Command-bar (subtle) buttons
 
 - Toolbar triggers and actions (the monitor filter drop-downs, "Clear Log") have **no outline**: transparent at rest, `btn_hover_bg` on hover or while their flyout is open, and a darker 55% mix of `card_bg` → `btn_hover_bg` while pressed; the fill extends 2 above and below the hit row, radius 8. Text is `text_primary`, `text_bright` on hover, `text_secondary` pressed.
+- **Drop-downs inside forms (ComboBox)**: a choice button in a dialog or settings card **has a fill**: the standard button's `btn_bg` with a `btn_border` outline (`btn_hover_bg`/`btn_hover_border` on hover, `sub_card_bg` pressed), radius 4, the same height as a text box (32); the current value 11 from the left and a 12-wide chevron (U+E70E, `text_secondary`) 10 from the right. Borderless triggers are for toolbars only.
 - Different function groups are separated by a 1 px `divider` vertical line (e.g. between the filters and "Clear Log").
 - Ordinary action buttons inside cards (e.g. "Clean thumbnail cache") keep the outlined standard button from §8.1.
+- These are always subtle buttons too (no outline or fill until hovered or pressed): the "Details ›" link at the right of a card's header, and the management actions on **each row** of a list (Test, Edit, Delete, Move up, Move down).
+- **Icon buttons**: 32 × 32, a 14 px Segoe Fluent Icons glyph centered, e.g. Refresh `U+E72C`. Fill as for subtle buttons (hover `btn_hover_bg`, pressed 55%), radius 4. The name is **not** shown on screen, only in a tooltip on hover (§9.2). Actions like "Refresh" or "Read again" are always icon buttons, not text buttons.
+- **View / folder switch** (e.g. Inbox / Unread / Archived): a row of 40 × 32 icon buttons, 2 apart (Inbox `U+E715`, Unread `U+E8A8`, Archived `U+E8F1`). Unselected ones are plain icon buttons; the selected one is filled with `btn_hover_bg`, its glyph in the accent, with a centered 16 × 3 accent bar underneath. Names appear only as tooltips on hover.
+
+### 9.2 Tooltips
+
+- Height 28, 9 horizontal padding, Caption text in `text_primary`; `sub_card_bg` fill, 1 px `card_border` outline, radius 4.
+- Shown 6 px below the control, its **right** edge on the control's right edge (for a control that starts a row, the **left** edges line up), so it stays inside the window.
+- Only while hovered; gone when pressed or left; not shown while a flyout is open.
 
 ---
 
 ## 10. Dialogs (Modal)
 
-- A black scrim covers the window: 65% opacity in dark mode, 35% in light mode.
-- The card is at most 620 × 518, at least 16 from the window edges, centered; `card_bg`, radius 4, with layered offset shadows (`#121113`, `#0E0C0E`, … expanded 2–4 px).
+- **Adding and editing always use a dialog** (e.g. "Add channel", "Edit rule", "Edit SMTP"): never a separate page and never expanded in place in a list. While it is open the page behind is locked under the scrim, and clicks on the scrim do nothing; `Esc` (outside a text box) is the same as "Cancel".
+- A black scrim at 50% opacity in dark mode, 30% in light mode covers the **whole window**, rail and title bar included (not the system caption buttons); the rail takes no clicks while a dialog is open.
+- The card is at most 620 × 518 (edit dialogs with many fields may grow with their content, up to 760 wide), at least 16 from the window edges, centered; `card_bg`, 1 px `card_border` outline, radius 8.
+- **Shadow**: a clearly visible soft shadow around the dialog separates it from the page under the scrim. At 96 DPI, 28 layers from the outside in: layer i grows i px, moves down i/2 px, radius + i, black at opacity 0.09 × k² (k rising from 0 at the outermost layer to nearly 1 at the innermost); the card itself is drawn last.
+- **Button row**: "Save" (or "Done") and "Cancel" **centered horizontally**, each at least 100 wide, 8 apart; when administrator rights are needed, "Save" is the shield button from §8.1. Other actions (e.g. "Send a test message") sit in the content area on the left, not in the Save / Cancel row, with their outcome text to the right of the button.
 - 22 horizontal padding, title starts at 18, close button 26 × 26.
 
 ---
@@ -267,3 +289,17 @@ Track `scrollbar_track` with `divider` outline; thumb `scrollbar_thumb`, `text_d
 - [ ] Every animation ≤ 220 ms, mostly ease-out, and the timer stops when idle.
 - [ ] Flyouts grow from their trigger and close on outside click; dialogs dim the background with a scrim.
 - [ ] Text on the rail uses an alpha-aware text API.
+- [ ] "Details", list row actions, refresh and similar buttons have no outline or fill at rest (§9.1); icon buttons show their name only as a tooltip (§9.2).
+- [ ] Adding / editing uses a dialog: scrim-locked page, soft shadow around the box, Save and Cancel centered; administrator actions carry the UAC shield instead of a text note, and no accent.
+- [ ] Switching the language applies at once, without restarting (§14).
+- [ ] Starting from the Start menu opens the main window; the tray menu offers status lines and emergency actions, the jump list tasks only (§14).
+
+---
+
+## 14. Application Behavior
+
+- **Language switch**: applies at once by rebuilding the UI in the new language, staying on the same settings page; the program is not closed or restarted. The window caption and the UI font (CJK) follow.
+- **Start**: started from the Start menu, the taskbar or a shortcut, the main window opens. If the program is already running, the new start hands its request to the running one (letting it come to the foreground and show the window or the requested page) and exits; there is never a second copy. The sign-in auto-start only puts the icon in the tray.
+- **Taskbar jump list** (right-click the taskbar button): tasks only (e.g. "Stop the shutdown", "Open control center"), **no status** (that is in the tray menu); built with the program's AppUserModelID (the same as the Start-menu shortcut), rebuilt only at start and after a language change.
+- **Tray icon menu**: a summary first (e.g. unread count), then one status line per monitored item (e.g. NAS disks, each storage volume with % used and space left, the UPS), each opening its page; then the main actions and emergency actions (e.g. "Stop the shutdown"), and "Exit" last, grouped with separators.
+  - Built with the program's AppUserModelID (the same as the Start-menu shortcut) and rebuilt when it changes: at most every 15 s when only numbers change, at once for state changes (e.g. a countdown starting or ending).

@@ -2,7 +2,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use image::{imageops::FilterType, Rgba, RgbaImage};
 use quick_xml::events::Event;
-use quick_xml::Reader as XmlReader;
+use quick_xml::{Reader as XmlReader, XmlVersion};
 use zip::ZipArchive;
 
 use crate::archive::CoverOptions;
@@ -148,7 +148,7 @@ fn extract_opf_path_from_container(xml_bytes: &[u8]) -> Option<String> {
                 if e.local_name().as_ref().eq_ignore_ascii_case(b"rootfile") {
                     for attr in e.attributes().flatten() {
                         if attr.key.local_name().as_ref().eq_ignore_ascii_case(b"full-path") {
-                            if let Ok(val) = attr.unescape_value() {
+                            if let Ok(val) = attr.normalized_value(XmlVersion::Implicit1_0) {
                                 return Some(val.into_owned());
                             }
                         }
@@ -181,9 +181,9 @@ fn extract_cover_href_from_opf(xml_bytes: &[u8]) -> Option<String> {
                     let mut content_attr = String::new();
                     for attr in e.attributes().flatten() {
                         if attr.key.local_name().as_ref().eq_ignore_ascii_case(b"name") {
-                            name_attr = attr.unescape_value().map(|s| s.into_owned()).unwrap_or_default();
+                            name_attr = attr.normalized_value(XmlVersion::Implicit1_0).map(|s| s.into_owned()).unwrap_or_default();
                         } else if attr.key.local_name().as_ref().eq_ignore_ascii_case(b"content") {
-                            content_attr = attr.unescape_value().map(|s| s.into_owned()).unwrap_or_default();
+                            content_attr = attr.normalized_value(XmlVersion::Implicit1_0).map(|s| s.into_owned()).unwrap_or_default();
                         }
                     }
                     if name_attr.eq_ignore_ascii_case("cover") && !content_attr.is_empty() {
@@ -196,7 +196,7 @@ fn extract_cover_href_from_opf(xml_bytes: &[u8]) -> Option<String> {
                     let mut mtype = String::new();
                     for attr in e.attributes().flatten() {
                         let k = attr.key.local_name();
-                        let val = attr.unescape_value().map(|s| s.into_owned()).unwrap_or_default();
+                        let val = attr.normalized_value(XmlVersion::Implicit1_0).map(|s| s.into_owned()).unwrap_or_default();
                         if k.as_ref().eq_ignore_ascii_case(b"id") {
                             id = val;
                         } else if k.as_ref().eq_ignore_ascii_case(b"href") {
@@ -215,7 +215,7 @@ fn extract_cover_href_from_opf(xml_bytes: &[u8]) -> Option<String> {
                     let mut href = String::new();
                     for attr in e.attributes().flatten() {
                         let k = attr.key.local_name();
-                        let val = attr.unescape_value().map(|s| s.into_owned()).unwrap_or_default();
+                        let val = attr.normalized_value(XmlVersion::Implicit1_0).map(|s| s.into_owned()).unwrap_or_default();
                         if k.as_ref().eq_ignore_ascii_case(b"type") {
                             ref_type = val;
                         } else if k.as_ref().eq_ignore_ascii_case(b"href") {

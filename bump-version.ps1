@@ -91,10 +91,20 @@ if ($Tag) {
     if ($new -ne $old) {
         Invoke-Git add Cargo.toml Cargo.lock
         # -S: signed with the YubiKey (user.signingkey); needs the PIN and a touch.
-        Invoke-Git commit -S -q -m "chore(release): v$new"
+        Write-Host '==> Signing the release commit: enter the PIN if asked (the window may be behind this one), then touch the YubiKey when it blinks' -ForegroundColor Yellow
+        & git.exe commit -S -q -m "chore(release): v$new"
+        if ($LASTEXITCODE -ne 0) {
+            # Leave nothing half-done: put the version files back so the same command can be re-run.
+            & git.exe restore --staged --worktree Cargo.toml Cargo.lock
+            Fail "Signing the release commit failed (PIN or touch timed out?). Cargo.toml / Cargo.lock are back at v$old - run the same command again."
+        }
     }
     # -s: signed annotated tag. CI refuses to build tags that are not signed by a release approver.
-    Invoke-Git tag -s "v$new" -m "CBX Shell v$new"
+    Write-Host '==> Signing the tag: touch the YubiKey when it blinks' -ForegroundColor Yellow
+    & git.exe tag -s "v$new" -m "CBX Shell v$new"
+    if ($LASTEXITCODE -ne 0) {
+        Fail "Signing tag v$new failed (touch timed out?). The release commit exists; finish with:`n    git tag -s v$new -m `"CBX Shell v$new`"`n    git push origin HEAD`n    git push origin v$new"
+    }
     Invoke-Git verify-tag "v$new"
     Write-Host "==> Tagged v$new (signed)" -ForegroundColor Green
 }

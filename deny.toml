@@ -1,0 +1,73 @@
+# cargo-deny: supply-chain checks for the whole workspace.
+# Run locally with `cargo deny check` (installed via `cargo install --locked cargo-deny`);
+# run-checks.cmd and both GitHub workflows run the same command.
+# Docs: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# CBX Shell only ships for 64-bit Windows; dependencies used only on other
+# platforms (rustix, linux-raw-sys, r-efi, ...) are left out of every check.
+targets = ["x86_64-pc-windows-msvc"]
+all-features = true
+
+[advisories]
+# RustSec advisory database. Vulnerabilities always fail the check.
+# Unmaintained / unsound notices also fail, for direct and indirect dependencies.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+# Each ignored advisory needs an id, a reason and, ideally, an end date.
+# Review these whenever zip / image are upgraded; drop an entry as soon as it no longer matches.
+ignore = [
+    # paste: unmaintained, no fixed release. Compile-time proc-macro only
+    # (image -> exr -> pulp -> paste); no code from it runs in our binaries.
+    { id = "RUSTSEC-2024-0436", reason = "compile-time proc-macro via image/exr; no replacement upstream" },
+
+    # zip 2.x: fixed only in zip >= 9. We only read entries by index/name
+    # (ZipArchive::by_index / by_index_raw / by_name); we never call
+    # extract(), ZipStreamReader or *_decrypt, and encrypted entries are skipped.
+    { id = "RUSTSEC-2026-0367", reason = "extract() only; we never extract" },
+    { id = "RUSTSEC-2026-0368", reason = "extract() symlinks only; we never extract" },
+    { id = "RUSTSEC-2026-0369", reason = "extract() permissions only; we never extract" },
+    { id = "RUSTSEC-2026-0429", reason = "extract() symlink buffer only; we never extract" },
+    { id = "RUSTSEC-2026-0545", reason = "AES decryption with a password only; we never decrypt (encrypted entries are skipped)" },
+    { id = "RUSTSEC-2026-0548", reason = "ZipStreamReader only; we use ZipArchive" },
+]
+
+[licenses]
+# Every license here is compatible with GPL-3.0-or-later (the license of this project).
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.93
+exceptions = [
+    # bzip2 decoder for 7z archives; bzip2's own BSD-style license.
+    { crate = "libbz2-rs-sys", allow = ["bzip2-1.0.6"] },
+    # PPMd decoder for 7z archives; CC0-1.0 OR MIT-0.
+    { crate = "ppmd-rust", allow = ["CC0-1.0"] },
+]
+
+[licenses.private]
+# Our own crates (publish = false) are GPL-3.0-or-later and not checked against the list above.
+ignore = true
+
+[bans]
+# Duplicate versions (e.g. windows 0.58 and 0.62) are reported but not fatal.
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between our own (unpublished) crates are not wildcards.
+allow-wildcard-paths = true
+deny = [
+    # Native TLS / C crypto would bypass the WinHTTP + pure-Rust design.
+    { crate = "openssl-sys", reason = "use WinHTTP / pure-Rust crypto" },
+]
+
+[sources]
+# Only crates.io. Git or other registries must be added here explicitly.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

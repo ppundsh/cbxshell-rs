@@ -128,6 +128,13 @@ CBX Shell 遵循零信任（Zero-Trust）原則，預設所有外部輸入、壓
 - **DLL 植入**：`CBXShell-Setup.exe`、`cbx-manager.exe` 與 `cbx-cli.exe` 以 `/DEPENDENTLOADFLAG:0x800` 連結（靜態匯入僅從 System32 解析），並於啟動時呼叫 `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)`；放在「下載」資料夾中安裝程式旁的 `version.dll`／`dwmapi.dll` 永遠不會被載入。（GNU 工具鏈沒有對應的連結器旗標，但執行期呼叫仍然有效。）
 - **自動更新**：下載的安裝檔必須通過內建公鑰的 minisign（Ed25519）簽章驗證才會執行；清單網址限定本儲存庫的 Release 資產、只接受較新版本；另需維護者以 YubiKey（FIDO2，PIN＋觸碰）簽署的版本＋SHA-256 核准，因此 GitHub 帳號、CI 或簽章私鑰單獨外洩都無法推送更新。詳見 [安裝、版本檢測與自動更新](./updates.zh-TW.md)。
 - **解除安裝程式重新啟動**：為解除安裝資料夾鎖定而建立的自我複本，改放在 `%TEMP%` 下新建、名稱唯一的子資料夾，而非固定且可被預先植入的路徑。
+- **相依套件檢查（cargo-deny）**：以 [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) 依 `deny.toml` 檢查 Windows x64 的相依套件：
+  - *advisories*：已知漏洞、無人維護或不健全（unsound）的套件（RustSec）以及被撤回（yanked）的版本一律失敗；要例外放行，必須在 `ignore` 寫明原因。
+  - *licenses*：只允許與 GPL-3.0-or-later 相容的授權（MIT、Apache-2.0、BSD-3-Clause、Zlib、Unicode-3.0，另有 7z 的 bzip2／PPMd 解碼器兩個個別例外）。
+  - *bans*：禁止萬用版本號與 `openssl-sys`；同一套件多個版本只列為警告。
+  - *sources*：只允許 crates.io；git 或其他套件庫須明確加入。
+
+  執行時機：`run-checks.cmd`（未安裝 cargo-deny 時略過）、`Cargo.toml`／`Cargo.lock`／`deny.toml` 有變動時與每週一的 `cargo-deny` 工作流程（新漏洞公告不需要程式碼變動就會出現），以及發行工作流程開始建置之前。
 - **CI**：發行工作流程預設 `contents: read`，僅發行工作授予 `contents: write`，且 checkout 不保存憑證。建議將第三方 Actions 釘選至完整 commit SHA。
 
 ---

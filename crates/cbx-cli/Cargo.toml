@@ -3,6 +3,7 @@ name = "cbx-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 description = "Self-test suite and CLI thumbnail extractor for cbxshell-rs"
 
 [[bin]]

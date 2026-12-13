@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use quick_xml::events::{BytesStart, Event};
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 
 /// Maximum XML events processed per EPUB metadata file to prevent XML tag-flood DoS.
 const MAX_XML_EVENTS: usize = 25_000;
@@ -176,7 +176,7 @@ fn attr_val(reader: &Reader<&[u8]>, e: &BytesStart<'_>, name: &[u8]) -> Option<S
             .map(|i| &key[i + 1..])
             .unwrap_or(key);
         if local.eq_ignore_ascii_case(name) {
-            if let Ok(val) = attr.decode_and_unescape_value(reader.decoder()) {
+            if let Ok(val) = attr.decoded_and_normalized_value(XmlVersion::Implicit1_0, reader.decoder()) {
                 return Some(val.into_owned());
             }
         }

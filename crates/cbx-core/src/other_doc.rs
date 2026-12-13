@@ -1,8 +1,8 @@
 use std::io::{Read, Seek, SeekFrom};
 
 use image::{imageops::FilterType, Rgba, RgbaImage};
-use quick_xml::events::Event;
-use quick_xml::Reader as XmlReader;
+use quick_xml::events::{BytesRef, Event};
+use quick_xml::{Reader as XmlReader, XmlVersion};
 use zip::ZipArchive;
 
 /// Trait alias for readable & seekable streams for "Other" document/graphics files.
@@ -181,10 +181,11 @@ fn extract_docx_preview_lines(stream: &mut dyn ReadSeek) -> Vec<String> {
                 }
             }
             Ok(Event::Text(t)) if in_text => {
-                if let Ok(s) = t.unescape() {
+                if let Ok(s) = t.xml10_content() {
                     current_line.push_str(&s);
                 }
             }
+            Ok(Event::GeneralRef(r)) if in_text => push_general_ref(&mut current_line, &r),
             Ok(Event::End(e)) => {
                 let ln = e.local_name();
                 if ln.as_ref() == b"t" {
@@ -303,10 +304,11 @@ fn extract_xlsx_preview_rows(stream: &mut dyn ReadSeek) -> Vec<Vec<String>> {
                     }
                 }
                 Ok(Event::Text(t)) if in_si && in_t => {
-                    if let Ok(s) = t.unescape() {
+                    if let Ok(s) = t.xml10_content() {
                         cur.push_str(&s);
                     }
                 }
+                Ok(Event::GeneralRef(r)) if in_si && in_t => push_general_ref(&mut cur, &r),
                 Ok(Event::End(e)) => {
                     if e.local_name().as_ref() == b"t" {
                         in_t = false;
@@ -356,7 +358,7 @@ fn extract_xlsx_preview_rows(stream: &mut dyn ReadSeek) -> Vec<Vec<String>> {
                     cell_type.clear();
                     for attr in e.attributes().flatten() {
                         if attr.key.local_name().as_ref() == b"t" {
-                            cell_type = attr.unescape_value().map(|s| s.into_owned()).unwrap_or_default();
+                            cell_type = attr.normalized_value(XmlVersion::Implicit1_0).map(|s| s.into_owned()).unwrap_or_default();
                         }
                     }
                 } else if ln.as_ref() == b"v" {
@@ -368,10 +370,11 @@ fn extract_xlsx_preview_rows(stream: &mut dyn ReadSeek) -> Vec<Vec<String>> {
                 }
             }
             Ok(Event::Text(t)) if in_v || in_is_t => {
-                if let Ok(s) = t.unescape() {
+                if let Ok(s) = t.xml10_content() {
                     val_buf.push_str(&s);
                 }
             }
+            Ok(Event::GeneralRef(r)) if in_v || in_is_t => push_general_ref(&mut val_buf, &r),
             Ok(Event::End(e)) => {
                 let ln = e.local_name();
                 if ln.as_ref() == b"v" || ln.as_ref() == b"t" {
@@ -3642,6 +3645,18 @@ fn fetch_shell_ext_icon_rgba(dot_ext: &str) -> Option<RgbaImage> {
     }
 }
 
+/// quick-xml (>= 0.38) reports `&amp;`, `&#38;` etc. in text as separate `GeneralRef`
+/// events; append what they stand for. Unknown (DTD-defined) entities are dropped.
+fn push_general_ref(out: &mut String, r: &BytesRef<'_>) {
+    if let Ok(Some(c)) = r.resolve_char_ref() {
+        out.push(c);
+    } else if let Ok(name) = r.decode() {
+        if let Some(s) = quick_xml::escape::resolve_xml_entity(&name) {
+            out.push_str(s);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3776,5 +3791,23 @@ foreach ($item in Get-ChildItem $Target) {
         let flap_y = flap_off;
         let p = img.get_pixel(flap_x, flap_y).0;
         assert!(p[3] > 200 && p[0] > 140 && p[1] > 140 && p[2] > 140, "expected folded top-right flap at ({flap_x},{flap_y}), got {:?}", p);
+    }
+
+    #[test]
+    fn text_entities_survive_quick_xml_general_refs() {
+        let xml = "<t>A &amp; B &#38; C &#x26; &lt;D&gt;</t>";
+        let mut r = XmlReader::from_reader(xml.as_bytes());
+        let mut buf = Vec::new();
+        let mut out = String::new();
+        loop {
+            match r.read_event_into(&mut buf) {
+                Ok(Event::Text(t)) => out.push_str(&t.xml10_content().unwrap()),
+                Ok(Event::GeneralRef(g)) => push_general_ref(&mut out, &g),
+                Ok(Event::Eof) | Err(_) => break,
+                _ => {}
+            }
+            buf.clear();
+        }
+        assert_eq!(out, "A & B & C & <D>");
     }
 }

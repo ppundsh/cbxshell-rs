@@ -12,6 +12,8 @@ members = [
 version = "2.0.3"
 edition = "2021"
 license = "GPL-3.0-or-later"
+# Never published to crates.io (also lets cargo-deny skip our own crates).
+publish = false
 authors = ["cbxshell-rs contributors"]
 repository = "https://github.com/ppundsh/cbxshell-rs"
 
@@ -38,7 +40,7 @@ zip = { version = "2.6", default-features = false, features = ["deflate", "defla
 sevenz-rust2 = { version = "0.25", default-features = false, features = ["aes256", "bzip2", "compress", "deflate", "lz4", "ppmd"] }
 rar-codec = { version = "0.1.10", features = ["std"] }
 tar = "0.4"
-quick-xml = "0.37"
+quick-xml = "0.41"
 windows = { version = "0.58", features = [
     "implement",
     "Data_Pdf",

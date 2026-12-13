@@ -128,6 +128,13 @@ Thumbnails are **persistent**: Explorer stores them in `thumbcache_*.db`, where 
 - **DLL planting**: `CBXShell-Setup.exe`, `cbx-manager.exe` and `cbx-cli.exe` are linked with `/DEPENDENTLOADFLAG:0x800` (static imports resolve from System32 only) and call `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)` on start-up, so a `version.dll`/`dwmapi.dll` dropped next to an installer in *Downloads* is never loaded. (The GNU toolchain has no equivalent of the linker flag; the run-time call still applies.)
 - **Auto-update**: a downloaded installer runs only after its minisign (Ed25519) signature verifies against the built-in public key; manifest URLs are restricted to this repository's release assets and only newer versions are accepted; a maintainer approval of version + SHA-256 signed with a YubiKey (FIDO2, PIN + touch) is also required, so a compromised GitHub account, CI or signing key alone cannot ship an update. See [Installation, Version Check & Auto-Update](./updates.md).
 - **Uninstaller relaunch**: the self-copy used to unlock the install folder is placed in a freshly created, uniquely named sub-directory of `%TEMP%` instead of a fixed, pre-plantable path.
+- **Dependency checks (cargo-deny)**: `deny.toml` is checked with [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) for the Windows x64 dependency graph:
+  - *advisories*: known vulnerabilities, unmaintained or unsound crates (RustSec) and yanked versions fail the check; an exception needs an entry in `ignore` with a reason.
+  - *licenses*: only licenses compatible with GPL-3.0-or-later are allowed (MIT, Apache-2.0, BSD-3-Clause, Zlib, Unicode-3.0, plus two per-crate exceptions for the 7z bzip2/PPMd decoders).
+  - *bans*: no wildcard versions and no `openssl-sys`; duplicate versions are reported as warnings.
+  - *sources*: crates.io only; git or other registries must be allowed explicitly.
+
+  It runs in `run-checks.cmd` (skipped if cargo-deny isn't installed), in the `cargo-deny` workflow on changes to `Cargo.toml` / `Cargo.lock` / `deny.toml` and every Monday (new advisories appear without code changes), and in the release workflow before anything is built.
 - **CI**: the release workflow defaults to `contents: read`, grants `contents: write` only to the release job and checks out without persisting credentials. Pinning third-party actions to full commit SHAs is recommended.
 
 ---

@@ -70,6 +70,10 @@ If some extensions still show old (or no) thumbnails, click **Advanced › Repai
 # Build release binaries
 cargo build --release --workspace
 
+# Dependency checks: vulnerabilities, licenses, sources (deny.toml)
+cargo install --locked cargo-deny   # once
+cargo deny check
+
 # Run tests, build, and package dist\CBXShell-Setup.exe
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 
@@ -163,6 +167,10 @@ cbxshell-rs 以目前使用者身分安裝（不需管理員權限），縮圖�
 ```powershell
 # 編譯 Release 版本
 cargo build --release --workspace
+
+# 相依套件檢查：漏洞、授權、來源（deny.toml）
+cargo install --locked cargo-deny   # 只需一次
+cargo deny check
 
 # 執行測試、編譯並打包 dist\CBXShell-Setup.exe
 powershell -ExecutionPolicy Bypass -File .\build.ps1
