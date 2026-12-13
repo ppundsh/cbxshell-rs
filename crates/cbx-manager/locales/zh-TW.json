@@ -19,7 +19,6 @@
   "cache.ready": "快取就緒",
   "cache.cleared": "快取清理完畢",
   "cache.filled": "快取填充完畢",
-  "cache.repaired": "關聯修復完畢",
   "cache.files": "檔案",
 
   "monitor.title": "即時運作監視器",

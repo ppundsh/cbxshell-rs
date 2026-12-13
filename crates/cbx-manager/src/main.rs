@@ -680,7 +680,6 @@ pub(crate) struct ThemePalette {
     pub dark: bool,
     pub win_bg: u32,
     pub sidebar_bg: u32,
-    pub sidebar_hover_bg: u32,
     pub card_bg: u32,
     pub card_border: u32,
     pub sub_card_bg: u32,
@@ -710,12 +709,12 @@ pub(crate) struct ThemePalette {
     pub caution_bg: u32,
     pub caution_border: u32,
     pub caution_text: u32,
+    /// Dialog base colour (ui-design.md §tokens); no full-window dialog uses it yet.
+    #[allow(dead_code)]
     pub modal_backdrop: u32,
-    pub table_header_bg: u32,
     pub table_row_alt_bg: u32,
     pub scrollbar_track: u32,
     pub scrollbar_thumb: u32,
-    pub accent_text: u32,
 }
 
 #[inline]
@@ -725,7 +724,6 @@ pub(crate) fn theme() -> ThemePalette {
             dark: true,
             win_bg: 0x001C1919,
             sidebar_bg: 0x001B1B1E,
-            sidebar_hover_bg: 0x002B2B2E,
             card_bg: 0x00242020,
             card_border: 0x00332D2D,
             sub_card_bg: 0x001B1717,
@@ -756,19 +754,15 @@ pub(crate) fn theme() -> ThemePalette {
             caution_border: 0x0030649E,
             caution_text: 0x009CE0FF,
             modal_backdrop: 0x00141212,
-            table_header_bg: 0x002B2626,
             table_row_alt_bg: 0x001F1B1B,
             scrollbar_track: 0x00201C1C,
             scrollbar_thumb: 0x004A4444,
-            accent_text: accent_light_bgr(),
         }
     } else {
-        let dark1 = ACCENT_DARK1_RGB.load(Ordering::Relaxed);
         ThemePalette {
             dark: false,
             win_bg: 0x00F3F3F3,
             sidebar_bg: 0x00ECECEC,
-            sidebar_hover_bg: 0x00E0E0E0,
             card_bg: 0x00FFFFFF,
             card_border: 0x00E5E5E5,
             sub_card_bg: 0x00F9F9F9,
@@ -799,11 +793,9 @@ pub(crate) fn theme() -> ThemePalette {
             caution_border: 0x0000B8E6,
             caution_text: 0x00004466,
             modal_backdrop: 0x00E6E6E6,
-            table_header_bg: 0x00F0F0F0,
             table_row_alt_bg: 0x00F7F7F7,
             scrollbar_track: 0x00EBEBEB,
             scrollbar_thumb: 0x00B8B8B8,
-            accent_text: rgb_to_bgr(dark1),
         }
     }
 }
@@ -871,10 +863,6 @@ fn set_current_lang(lang: UiLang) {
 enum CacheStatusKind {
     Idle,
     Cleared(usize, u64),
-    PreFill,
-    Repaired(usize),
-    ElevatedSuccess(usize),
-    ElevatedUserOnly,
     Custom(String),
 }
 
@@ -935,14 +923,13 @@ enum LastTestResult {
 
 #[derive(Debug, Clone, Copy)]
 struct AvailableLocale {
-    id: &'static str,
     display_name: &'static str,
     lang: UiLang,
 }
 
 const AVAILABLE_LOCALES: &[AvailableLocale] = &[
-    AvailableLocale { id: "zh-TW", display_name: "繁體中文", lang: UiLang::ZhTw },
-    AvailableLocale { id: "en-US", display_name: "English", lang: UiLang::En },
+    AvailableLocale { display_name: "繁體中文", lang: UiLang::ZhTw },
+    AvailableLocale { display_name: "English", lang: UiLang::En },
 ];
 
 fn tr(zh: &'static str, en: &'static str) -> &'static str {
@@ -1028,7 +1015,6 @@ struct EditBoxGeom {
     target: EditTarget,
     rect: RECT,
     text_left: i32,
-    text_right: i32,
     font: HFONT,
 }
 
@@ -1127,7 +1113,6 @@ struct AppState {
     monitor_dropdown_anchor: std::cell::Cell<(i32, i32, i32, i32)>, // (pipe_x, status_x, metrics_y, dpi_h)
     monitor_dd_anim: f32,
     monitor_dd_anim_start: Option<std::time::Instant>,
-    hovered_monitor_row: Option<usize>,
     expanded_monitor_item: Option<cbx_core::monitor::SnapshotHistoryItem>,
     copied_path_timer: Option<std::time::Instant>,
     copied_details_timer: Option<std::time::Instant>,
@@ -1331,7 +1316,6 @@ impl AppState {
             monitor_dropdown_anchor: std::cell::Cell::new((0, 0, 0, 0)),
             monitor_dd_anim: 0.0,
             monitor_dd_anim_start: None,
-            hovered_monitor_row: None,
             expanded_monitor_item: None,
             copied_path_timer: None,
             copied_details_timer: None,
@@ -1548,25 +1532,6 @@ impl AppState {
             CacheStatusKind::Idle => i18n::t("cache.ready"),
             CacheStatusKind::Cleared(count, bytes) => {
                 format!("{} ({} {}, {} MB)", i18n::t("cache.cleared"), count, i18n::t("cache.files"), bytes / (1024 * 1024))
-            }
-            CacheStatusKind::PreFill => {
-                format!(
-                    "{} ({}: {}, {}: {})",
-                    tr("已觸發縮圖快取填充", "Cache pre-fill triggered"),
-                    tr("網路設備", "Network"),
-                    if self.cache_include_network { tr("是", "Yes") } else { tr("否", "No") },
-                    tr("強制更新", "Force"),
-                    if self.cache_force_refresh { tr("是", "Yes") } else { tr("否", "No") }
-                )
-            }
-            CacheStatusKind::Repaired(repaired) => {
-                format!("{} ({} {})", i18n::t("cache.repaired"), repaired, tr("格式", "formats"))
-            }
-            CacheStatusKind::ElevatedSuccess(count) => {
-                format!("🛡️ {} ({} {})", tr("已全域套用副檔名關聯 (HKLM & HKCU)", "Global associations applied (HKLM & HKCU)"), count, tr("格式", "formats"))
-            }
-            CacheStatusKind::ElevatedUserOnly => {
-                format!("⚠️ {}", tr("未獲管理員權限，已僅套用於目前使用者 (HKCU)", "UAC cancelled, applied to Current User only"))
             }
             CacheStatusKind::Custom(s) => s.clone(),
         }
@@ -7890,7 +7855,6 @@ unsafe fn render_other_page(hdc: HDC, state: &AppState, x: i32, w: i32) {
         target: EditTarget::CustomTextExtensions,
         rect: RECT { left: box_x, top: box_y, right: box_x + box_w, bottom: box_y + box_h },
         text_left: txt_left,
-        text_right: txt_right,
         font: state.font_regular,
     });
     draw_edit_text(hdc, state, state.font_regular, display_val, th.text_primary, txt_left, txt_right, box_y, box_h, is_editing);
@@ -10392,15 +10356,6 @@ unsafe fn draw_sub_card(hdc: HDC, state: &AppState, x: i32, y: i32, w: i32, h: i
     let _ = DeleteObject(pen);
 }
 
-unsafe fn draw_divider_line(hdc: HDC, x1: i32, x2: i32, y: i32) {
-    let pen = CreatePen(PS_SOLID, 1, windows::Win32::Foundation::COLORREF(theme().divider));
-    let old_p = SelectObject(hdc, pen);
-    let _ = windows::Win32::Graphics::Gdi::MoveToEx(hdc, x1, y, None);
-    let _ = windows::Win32::Graphics::Gdi::LineTo(hdc, x2, y);
-    SelectObject(hdc, old_p);
-    let _ = DeleteObject(pen);
-}
-
 unsafe fn draw_chevron(hdc: HDC, state: &AppState, cx: i32, cy: i32, is_up: bool, color: u32) {
     let old_f = SelectObject(hdc, state.font_chevron);
     SetTextColor(hdc, windows::Win32::Foundation::COLORREF(color));
@@ -10934,7 +10889,6 @@ unsafe fn draw_row_number_input(
             target,
             rect: RECT { left: box_x, top: box_y, right: box_x + box_w, bottom: box_y + box_h },
             text_left,
-            text_right,
             font: state.font_bold,
         });
     }

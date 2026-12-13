@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+authors.workspace = true
+repository.workspace = true
 description = "Windows 10/11 Explorer IThumbnailProvider & IQueryInfo Shell Extension DLL in Rust"
 
 [lib]

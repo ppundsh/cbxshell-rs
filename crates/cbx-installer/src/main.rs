@@ -61,7 +61,6 @@ const ID_EDIT_DIR: i32 = 100;
 const ID_CB_CAT_ARCHIVE: i32 = 110;
 const ID_CB_CAT_VIDEO: i32 = 111;
 const ID_CB_CAT_AUDIO: i32 = 112;
-const ID_LBL_CAT_HINT: i32 = 113;
 const ID_CB_CAT_EBOOK: i32 = 114;
 const ID_CB_CAT_OTHER: i32 = 115;
 
@@ -73,24 +72,12 @@ const ID_CB_LAUNCH_MGR: i32 = 205;
 const ID_CB_ANOMALY: i32 = 206;
 const ID_CB_HDR_TONEMAP: i32 = 211;
 const ID_CB_INFOTIP: i32 = 212;
-const ID_LBL_FFMPEG_STATUS: i32 = 213;
-const ID_LBL_FFMPEG_DESC: i32 = 214;
 const ID_BTN_FFMPEG_URL: i32 = 215;
-const ID_LBL_EVERYTHING_STATUS: i32 = 216;
-const ID_LBL_EVERYTHING_DESC: i32 = 217;
 const ID_BTN_EVERYTHING_URL: i32 = 218;
-
-const ID_GRP_DIR: i32 = 300;
-const ID_GRP_TYPES: i32 = 301;
-const ID_GRP_OPTS: i32 = 302;
-const ID_GRP_COMPANIONS: i32 = 303;
 
 const ID_BTN_INSTALL: i32 = 1;
 const ID_BTN_CANCEL: i32 = 2;
 const ID_BTN_LANG: i32 = 3;
-
-const BST_UNCHECKED: usize = 0;
-const BST_CHECKED: usize = 1;
 
 static CURRENT_LANG: AtomicU8 = AtomicU8::new(0);
 

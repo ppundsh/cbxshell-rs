@@ -19,7 +19,6 @@
   "cache.ready": "Cache Ready",
   "cache.cleared": "Cache Cleared",
   "cache.filled": "Cache Filled",
-  "cache.repaired": "Associations Repaired",
   "cache.files": "files",
 
   "monitor.title": "Live Activity Monitor",

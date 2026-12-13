@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+authors.workspace = true
+repository.workspace = true
 description = "Per-user file association and settings manager GUI for cbxshell-rs"
 
 [[bin]]
